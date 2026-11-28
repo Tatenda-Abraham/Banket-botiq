@@ -10,7 +10,6 @@ const contactDetails = {
   address: "Shop no2, Bevetech Building, Kuwadzana Township Banket"
 };
 
-const heroSlideshow = document.querySelector("#heroSlideshow");
 const products = [
   {
     name: "The Sunday Floral Dress",
@@ -105,10 +104,6 @@ const categorySelect = document.querySelector("#categoryFilter");
 const categoryPillsContainer = document.querySelector("#categoryPills");
 const productModal = document.querySelector("#productModal");
 const modalContent = document.querySelector("#modalContent");
-const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-let heroSlideIndex = 0;
-let heroSlideTimer;
-
 const formatPrice = (price) => new Intl.NumberFormat(undefined, {
   style: "currency",
   currency,
@@ -217,63 +212,6 @@ function makeProductCard(product, index) {
   openButton.append(imageWrap, details);
   card.append(openButton);
   return card;
-}
-
-function showHeroSlide(index) {
-  const slides = heroSlideshow.querySelectorAll(".product-slide");
-  if (!slides.length) return;
-
-  heroSlideIndex = (index + slides.length) % slides.length;
-  slides.forEach((slide, slideIndex) => {
-    const isActive = slideIndex === heroSlideIndex;
-    slide.classList.toggle("is-active", isActive);
-    slide.setAttribute("aria-hidden", String(!isActive));
-    if (slide instanceof HTMLButtonElement) {
-      slide.tabIndex = isActive ? 0 : -1;
-    }
-  });
-}
-
-function stopHeroRotation() {
-  window.clearInterval(heroSlideTimer);
-  heroSlideTimer = undefined;
-}
-
-function startHeroRotation() {
-  stopHeroRotation();
-  if (motionPreference.matches) return;
-
-  heroSlideTimer = window.setInterval(() => {
-    showHeroSlide(heroSlideIndex + 1);
-  }, 6000);
-}
-
-function renderHeroSlideshow() {
-  heroSlideshow.replaceChildren();
-
-  products.forEach((product) => {
-    const slide = document.createElement("button");
-    slide.className = "product-slide";
-    slide.type = "button";
-    slide.setAttribute("aria-label", `View ${product.name} details`);
-    slide.setAttribute("aria-hidden", "true");
-    slide.tabIndex = -1;
-    slide.addEventListener("click", () => openProduct(product));
-
-    const image = document.createElement("img");
-    image.src = product.image || placeholderImage;
-    image.alt = product.name;
-    image.loading = "lazy";
-    image.onerror = () => {
-      image.onerror = null;
-      image.src = placeholderImage;
-    };
-
-    slide.append(image);
-    heroSlideshow.append(slide);
-  });
-  showHeroSlide(0);
-  startHeroRotation();
 }
 
 function renderProducts() {
@@ -386,16 +324,7 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && productModal.classList.contains("is-open")) closeProduct();
 });
 
-motionPreference.addEventListener("change", () => {
-  if (motionPreference.matches) {
-    stopHeroRotation();
-  } else {
-    startHeroRotation();
-  }
-});
-
 document.querySelector("#currentYear").textContent = new Date().getFullYear();
 renderCategories();
-renderHeroSlideshow();
 renderProducts();
 setContactLinks();
