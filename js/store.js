@@ -17,7 +17,8 @@ const products = [
     category: "Dresses",
     price: 13,
     availability: "Available",
-    image: "images/dress1.jpeg"
+    image: "images/dress1.jpeg",
+    featuredOrder: 1
   },
   {
     name: "The Sunday Floral Dress",
@@ -45,7 +46,8 @@ const products = [
     category: "Shoes",
     price: 22,
     availability: "Available",
-    image: "images/Airmax2.jpeg"
+    image: "images/Airmax2.jpeg",
+    featuredOrder: 3
   },
   {
     name: "Dress",
@@ -73,14 +75,16 @@ const products = [
     category: "Knitwear",
     price: 8,
     availability: "Available",
-    image: "images/tshirt.jpeg"
+    image: "images/tshirt.jpeg",
+    featuredOrder: 2
   },
   {
     name: "Retro Athletic Sneakers",
     category: "Shoes",
     price: 25,
     availability: "Out of stock",
-    image: "images/retro.jpeg"
+    image: "images/retro.jpeg",
+    featuredOrder: 4
   },
   {
     name: "Boho Chiffon Maxi Dress",
@@ -99,18 +103,15 @@ const products = [
 ];
 
 const placeholderImage = "images/Airmax2.jpeg";
-const featuredBeltMessages = [
-  "✦ Banket Boutique ✦",
-  "✦ Premium Style ✦",
-  "✦ New Arrivals ✦",
-  "✦ Affordable Luxury ✦"
-];
 const productGrid = document.querySelector("#productGrid");
 const searchInput = document.querySelector("#productSearch");
 const categorySelect = document.querySelector("#categoryFilter");
 const categoryPillsContainer = document.querySelector("#categoryPills");
 const productModal = document.querySelector("#productModal");
 const modalContent = document.querySelector("#modalContent");
+const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+let featuredSlideIndex = 0;
+let featuredSlideTimer;
 
 const formatPrice = (price) => new Intl.NumberFormat(undefined, {
   style: "currency",
@@ -222,45 +223,82 @@ function makeProductCard(product, index) {
   return card;
 }
 
-function appendFeaturedProducts() {
-  products.forEach((product, index) => {
-    const card = document.createElement("button");
-    card.className = "featured-card";
-    card.type = "button";
-    card.setAttribute("aria-label", `View ${product.name} details`);
-    card.style.setProperty("--item-angle", `${index * 360 / products.length}deg`);
-    card.addEventListener("click", () => openProduct(product));
+function showFeaturedSlide(index) {
+  const slides = featuredProducts.querySelectorAll(".featured-slide");
+  if (!slides.length) return;
+
+  featuredSlideIndex = (index + slides.length) % slides.length;
+  slides.forEach((slide, slideIndex) => {
+    const isActive = slideIndex === featuredSlideIndex;
+    slide.classList.toggle("is-active", isActive);
+    slide.setAttribute("aria-hidden", String(!isActive));
+    slide.tabIndex = isActive ? 0 : -1;
+  });
+}
+
+function stopFeaturedRotation() {
+  window.clearInterval(featuredSlideTimer);
+  featuredSlideTimer = undefined;
+}
+
+function startFeaturedRotation() {
+  stopFeaturedRotation();
+  if (
+    motionPreference.matches ||
+    featuredProducts.matches(":hover") ||
+    featuredProducts.contains(document.activeElement)
+  ) return;
+
+  featuredSlideTimer = window.setInterval(() => {
+    showFeaturedSlide(featuredSlideIndex + 1);
+  }, 4500);
+}
+
+function renderFeaturedProducts() {
+  const heroProducts = products
+    .filter((product) => product.featuredOrder)
+    .sort((first, second) => first.featuredOrder - second.featuredOrder);
+  featuredProducts.replaceChildren();
+
+  heroProducts.forEach((product, index) => {
+    const slide = document.createElement("button");
+    slide.className = `featured-slide ${index === 0 ? "is-active" : ""}`;
+    slide.type = "button";
+    slide.setAttribute("aria-label", `View ${product.name} details`);
+    slide.setAttribute("aria-hidden", String(index !== 0));
+    slide.tabIndex = index === 0 ? 0 : -1;
+    slide.addEventListener("click", () => openProduct(product));
 
     const image = document.createElement("img");
     image.src = product.image || placeholderImage;
-    image.alt = "";
+    image.alt = product.name;
     image.loading = "lazy";
     image.onerror = () => {
       image.onerror = null;
       image.src = placeholderImage;
     };
 
-    const belt = document.createElement("span");
-    belt.className = "featured-belt-band";
-    belt.setAttribute("aria-hidden", "true");
-    const beltTrack = document.createElement("span");
-    beltTrack.className = "featured-belt-track";
-    const message = featuredBeltMessages[index % featuredBeltMessages.length];
-    for (let copyIndex = 0; copyIndex < 2; copyIndex += 1) {
-      const text = document.createElement("span");
-      text.textContent = message;
-      beltTrack.append(text);
-    }
-
-    belt.append(beltTrack);
-    card.append(image, belt);
-    featuredProducts.append(card);
+    const copy = document.createElement("span");
+    copy.className = "featured-slide-copy";
+    const category = document.createElement("span");
+    category.className = "featured-slide-category";
+    category.textContent = product.category || "Fashion";
+    const name = document.createElement("span");
+    name.className = "featured-slide-name";
+    name.textContent = product.name;
+    copy.append(category, name);
+    slide.append(image, copy);
+    featuredProducts.append(slide);
   });
-}
+  showFeaturedSlide(0);
+  startFeaturedRotation();
 
-function renderFeaturedProducts() {
-  featuredProducts.replaceChildren();
-  appendFeaturedProducts();
+  featuredProducts.addEventListener("mouseenter", stopFeaturedRotation);
+  featuredProducts.addEventListener("mouseleave", startFeaturedRotation);
+  featuredProducts.addEventListener("focusin", stopFeaturedRotation);
+  featuredProducts.addEventListener("focusout", (event) => {
+    if (!featuredProducts.contains(event.relatedTarget)) startFeaturedRotation();
+  });
 }
 
 function renderProducts() {
@@ -371,6 +409,14 @@ productModal.querySelector(".modal-close").addEventListener("click", closeProduc
 productModal.querySelector("[data-close-modal]").addEventListener("click", closeProduct);
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && productModal.classList.contains("is-open")) closeProduct();
+});
+
+motionPreference.addEventListener("change", () => {
+  if (motionPreference.matches) {
+    stopFeaturedRotation();
+  } else {
+    startFeaturedRotation();
+  }
 });
 
 document.querySelector("#currentYear").textContent = new Date().getFullYear();
