@@ -17,8 +17,7 @@ const products = [
     category: "Dresses",
     price: 13,
     availability: "Available",
-    image: "images/dress1.jpeg",
-    featuredOrder: 1
+    image: "images/dress1.jpeg"
   },
   {
     name: "The Sunday Floral Dress",
@@ -46,8 +45,7 @@ const products = [
     category: "Shoes",
     price: 22,
     availability: "Available",
-    image: "images/Airmax2.jpeg",
-    featuredOrder: 3
+    image: "images/Airmax2.jpeg"
   },
   {
     name: "Dress",
@@ -75,16 +73,14 @@ const products = [
     category: "Knitwear",
     price: 8,
     availability: "Available",
-    image: "images/tshirt.jpeg",
-    featuredOrder: 2
+    image: "images/tshirt.jpeg"
   },
   {
     name: "Retro Athletic Sneakers",
     category: "Shoes",
     price: 25,
     availability: "Out of stock",
-    image: "images/retro.jpeg",
-    featuredOrder: 4
+    image: "images/retro.jpeg"
   },
   {
     name: "Boho Chiffon Maxi Dress",
@@ -224,7 +220,7 @@ function makeProductCard(product, index) {
 }
 
 function showHeroSlide(index) {
-  const slides = heroSlideshow.querySelectorAll(".hero-slide");
+  const slides = heroSlideshow.querySelectorAll(".product-slide");
   if (!slides.length) return;
 
   heroSlideIndex = (index + slides.length) % slides.length;
@@ -245,11 +241,7 @@ function stopHeroRotation() {
 
 function startHeroRotation() {
   stopHeroRotation();
-  if (
-    motionPreference.matches ||
-    heroSlideshow.matches(":hover") ||
-    heroSlideshow.contains(document.activeElement)
-  ) return;
+  if (motionPreference.matches) return;
 
   heroSlideTimer = window.setInterval(() => {
     showHeroSlide(heroSlideIndex + 1);
@@ -257,15 +249,11 @@ function startHeroRotation() {
 }
 
 function renderHeroSlideshow() {
-  const heroProducts = products
-    .filter((product) => product.featuredOrder)
-    .sort((first, second) => first.featuredOrder - second.featuredOrder);
-  const coverSlide = heroSlideshow.querySelector("[data-cover-slide]");
-  heroSlideshow.replaceChildren(coverSlide);
+  heroSlideshow.replaceChildren();
 
-  heroProducts.forEach((product, index) => {
+  products.forEach((product) => {
     const slide = document.createElement("button");
-    slide.className = "hero-slide";
+    slide.className = "product-slide";
     slide.type = "button";
     slide.setAttribute("aria-label", `View ${product.name} details`);
     slide.setAttribute("aria-hidden", "true");
@@ -286,13 +274,6 @@ function renderHeroSlideshow() {
   });
   showHeroSlide(0);
   startHeroRotation();
-
-  heroSlideshow.addEventListener("mouseenter", stopHeroRotation);
-  heroSlideshow.addEventListener("mouseleave", startHeroRotation);
-  heroSlideshow.addEventListener("focusin", stopHeroRotation);
-  heroSlideshow.addEventListener("focusout", (event) => {
-    if (!heroSlideshow.contains(event.relatedTarget)) startHeroRotation();
-  });
 }
 
 function renderProducts() {
