@@ -10,6 +10,7 @@ const contactDetails = {
   address: "Shop no2, Bevetech Building, Kuwadzana Township Banket"
 };
 
+const featuredProducts = document.querySelector("#featuredProducts");
 const products = [
   {
     name: "The Sunday Floral Dress",
@@ -98,6 +99,12 @@ const products = [
 ];
 
 const placeholderImage = "images/Airmax2.jpeg";
+const featuredBeltMessages = [
+  "✦ Banket Boutique ✦",
+  "✦ Premium Style ✦",
+  "✦ New Arrivals ✦",
+  "✦ Affordable Luxury ✦"
+];
 const productGrid = document.querySelector("#productGrid");
 const searchInput = document.querySelector("#productSearch");
 const categorySelect = document.querySelector("#categoryFilter");
@@ -215,6 +222,47 @@ function makeProductCard(product, index) {
   return card;
 }
 
+function appendFeaturedProducts() {
+  products.forEach((product, index) => {
+    const card = document.createElement("button");
+    card.className = "featured-card";
+    card.type = "button";
+    card.setAttribute("aria-label", `View ${product.name} details`);
+    card.style.setProperty("--item-angle", `${index * 360 / products.length}deg`);
+    card.addEventListener("click", () => openProduct(product));
+
+    const image = document.createElement("img");
+    image.src = product.image || placeholderImage;
+    image.alt = "";
+    image.loading = "lazy";
+    image.onerror = () => {
+      image.onerror = null;
+      image.src = placeholderImage;
+    };
+
+    const belt = document.createElement("span");
+    belt.className = "featured-belt-band";
+    belt.setAttribute("aria-hidden", "true");
+    const beltTrack = document.createElement("span");
+    beltTrack.className = "featured-belt-track";
+    const message = featuredBeltMessages[index % featuredBeltMessages.length];
+    for (let copyIndex = 0; copyIndex < 2; copyIndex += 1) {
+      const text = document.createElement("span");
+      text.textContent = message;
+      beltTrack.append(text);
+    }
+
+    belt.append(beltTrack);
+    card.append(image, belt);
+    featuredProducts.append(card);
+  });
+}
+
+function renderFeaturedProducts() {
+  featuredProducts.replaceChildren();
+  appendFeaturedProducts();
+}
+
 function renderProducts() {
   const query = searchInput.value.trim().toLowerCase();
   const category = categorySelect.value;
@@ -327,5 +375,6 @@ document.addEventListener("keydown", (event) => {
 
 document.querySelector("#currentYear").textContent = new Date().getFullYear();
 renderCategories();
+renderFeaturedProducts();
 renderProducts();
 setContactLinks();
