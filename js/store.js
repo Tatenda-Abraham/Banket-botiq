@@ -10,7 +10,7 @@ const contactDetails = {
   address: "Shop no2, Bevetech Building, Kuwadzana Township Banket"
 };
 
-const featuredProducts = document.querySelector("#featuredProducts");
+const heroSlideshow = document.querySelector("#heroSlideshow");
 const products = [
   {
     name: "The Sunday Floral Dress",
@@ -110,8 +110,8 @@ const categoryPillsContainer = document.querySelector("#categoryPills");
 const productModal = document.querySelector("#productModal");
 const modalContent = document.querySelector("#modalContent");
 const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-let featuredSlideIndex = 0;
-let featuredSlideTimer;
+let heroSlideIndex = 0;
+let heroSlideTimer;
 
 const formatPrice = (price) => new Intl.NumberFormat(undefined, {
   style: "currency",
@@ -223,50 +223,53 @@ function makeProductCard(product, index) {
   return card;
 }
 
-function showFeaturedSlide(index) {
-  const slides = featuredProducts.querySelectorAll(".featured-slide");
+function showHeroSlide(index) {
+  const slides = heroSlideshow.querySelectorAll(".hero-slide");
   if (!slides.length) return;
 
-  featuredSlideIndex = (index + slides.length) % slides.length;
+  heroSlideIndex = (index + slides.length) % slides.length;
   slides.forEach((slide, slideIndex) => {
-    const isActive = slideIndex === featuredSlideIndex;
+    const isActive = slideIndex === heroSlideIndex;
     slide.classList.toggle("is-active", isActive);
     slide.setAttribute("aria-hidden", String(!isActive));
-    slide.tabIndex = isActive ? 0 : -1;
+    if (slide instanceof HTMLButtonElement) {
+      slide.tabIndex = isActive ? 0 : -1;
+    }
   });
 }
 
-function stopFeaturedRotation() {
-  window.clearInterval(featuredSlideTimer);
-  featuredSlideTimer = undefined;
+function stopHeroRotation() {
+  window.clearInterval(heroSlideTimer);
+  heroSlideTimer = undefined;
 }
 
-function startFeaturedRotation() {
-  stopFeaturedRotation();
+function startHeroRotation() {
+  stopHeroRotation();
   if (
     motionPreference.matches ||
-    featuredProducts.matches(":hover") ||
-    featuredProducts.contains(document.activeElement)
+    heroSlideshow.matches(":hover") ||
+    heroSlideshow.contains(document.activeElement)
   ) return;
 
-  featuredSlideTimer = window.setInterval(() => {
-    showFeaturedSlide(featuredSlideIndex + 1);
-  }, 4500);
+  heroSlideTimer = window.setInterval(() => {
+    showHeroSlide(heroSlideIndex + 1);
+  }, 6000);
 }
 
-function renderFeaturedProducts() {
+function renderHeroSlideshow() {
   const heroProducts = products
     .filter((product) => product.featuredOrder)
     .sort((first, second) => first.featuredOrder - second.featuredOrder);
-  featuredProducts.replaceChildren();
+  const coverSlide = heroSlideshow.querySelector("[data-cover-slide]");
+  heroSlideshow.replaceChildren(coverSlide);
 
   heroProducts.forEach((product, index) => {
     const slide = document.createElement("button");
-    slide.className = `featured-slide ${index === 0 ? "is-active" : ""}`;
+    slide.className = "hero-slide";
     slide.type = "button";
     slide.setAttribute("aria-label", `View ${product.name} details`);
-    slide.setAttribute("aria-hidden", String(index !== 0));
-    slide.tabIndex = index === 0 ? 0 : -1;
+    slide.setAttribute("aria-hidden", "true");
+    slide.tabIndex = -1;
     slide.addEventListener("click", () => openProduct(product));
 
     const image = document.createElement("img");
@@ -278,26 +281,17 @@ function renderFeaturedProducts() {
       image.src = placeholderImage;
     };
 
-    const copy = document.createElement("span");
-    copy.className = "featured-slide-copy";
-    const category = document.createElement("span");
-    category.className = "featured-slide-category";
-    category.textContent = product.category || "Fashion";
-    const name = document.createElement("span");
-    name.className = "featured-slide-name";
-    name.textContent = product.name;
-    copy.append(category, name);
-    slide.append(image, copy);
-    featuredProducts.append(slide);
+    slide.append(image);
+    heroSlideshow.append(slide);
   });
-  showFeaturedSlide(0);
-  startFeaturedRotation();
+  showHeroSlide(0);
+  startHeroRotation();
 
-  featuredProducts.addEventListener("mouseenter", stopFeaturedRotation);
-  featuredProducts.addEventListener("mouseleave", startFeaturedRotation);
-  featuredProducts.addEventListener("focusin", stopFeaturedRotation);
-  featuredProducts.addEventListener("focusout", (event) => {
-    if (!featuredProducts.contains(event.relatedTarget)) startFeaturedRotation();
+  heroSlideshow.addEventListener("mouseenter", stopHeroRotation);
+  heroSlideshow.addEventListener("mouseleave", startHeroRotation);
+  heroSlideshow.addEventListener("focusin", stopHeroRotation);
+  heroSlideshow.addEventListener("focusout", (event) => {
+    if (!heroSlideshow.contains(event.relatedTarget)) startHeroRotation();
   });
 }
 
@@ -413,14 +407,14 @@ document.addEventListener("keydown", (event) => {
 
 motionPreference.addEventListener("change", () => {
   if (motionPreference.matches) {
-    stopFeaturedRotation();
+    stopHeroRotation();
   } else {
-    startFeaturedRotation();
+    startHeroRotation();
   }
 });
 
 document.querySelector("#currentYear").textContent = new Date().getFullYear();
 renderCategories();
-renderFeaturedProducts();
+renderHeroSlideshow();
 renderProducts();
 setContactLinks();
